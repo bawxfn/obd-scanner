@@ -1,0 +1,86 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  core-tests:
+    name: Core unit tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: xcodebuild -version && swift --version
+      - name: Run tests
+        run: swift test
+
+  ios-build:
+    name: Build iOS app
+    runs-on: macos-15
+    needs: core-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Generate app icon
+        run: |
+          python3 -m venv /tmp/iconenv
+          /tmp/iconenv/bin/pip install --quiet pillow
+          /tmp/iconenv/bin/python scripts/make_icon.py Redline/Assets.xcassets/AppIcon.appiconset/icon.png
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (unsigned, device)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Redline.xcodeproj \
+            -scheme Redline \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee xcodebuild.log | grep -E "error:|warning: |BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
+
+      - name: Package IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Redline.app
+          test -d "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Redline-unsigned.ipa Payload
+          ls -lh Redline-unsigned.ipa
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Redline-unsigned-ipa
+          path: Redline-unsigned.ipa
+
+      - name: Publish "latest" release (easy download from iPhone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Redline-unsigned.ipa \
+            --title "Redline (latest build)" \
+            --notes "Unsigned build from commit ${GITHUB_SHA::7}. Sign it with Sideloadly, AltStore/SideStore, eSign or Feather."
