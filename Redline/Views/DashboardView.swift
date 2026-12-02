@@ -7,7 +7,6 @@ struct DashboardView: View {
     @Binding var tab: AppTab
     @State private var showConnect = false
     @State private var openReport: ScanReport?
-    @State private var aiReport: ScanReport?
 
     var body: some View {
         NavigationStack {
@@ -30,7 +29,6 @@ struct DashboardView: View {
             .navigationBarHidden(true)
             .sheet(isPresented: $showConnect) { ConnectView() }
             .navigationDestination(item: $openReport) { r in ReportDetailView(reportID: r.id) }
-            .sheet(item: $aiReport) { r in NavigationStack { AIChatView(reportID: r.id) } }
         }
     }
 
@@ -280,7 +278,7 @@ struct DashboardView: View {
                 }
             }
             .buttonStyle(.plain)
-            Button { aiReport = r } label: { Label("Analyze with AI", systemImage: "sparkles") }
+            SendToClaudeButton(report: r, title: "Ask Claude about this scan")
                 .buttonStyle(SecondaryButtonStyle())
         }
         .card(padding: 18)

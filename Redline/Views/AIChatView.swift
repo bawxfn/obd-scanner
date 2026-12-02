@@ -137,7 +137,7 @@ struct AIChatView: View {
                                message: "In-app analysis uses your own Anthropic API key (pay-as-you-go, usually a few cents per scan).")
                 Button { showSettings = true } label: { Label("Set up AI", systemImage: "gearshape") }
                     .buttonStyle(PrimaryButtonStyle())
-                Text("No key? Use “Copy for Claude” on the report and paste it into a Claude chat instead — same analysis, no API key needed.")
+                Text("No key? Use “Send to Claude” on the report instead — same analysis in the Claude app on your own account, no API key needed.")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
                 Button { copyPromptForChat() } label: { Label("Copy prompt + report", systemImage: "doc.on.clipboard") }
                     .buttonStyle(SecondaryButtonStyle())
@@ -217,7 +217,7 @@ struct AIChatView: View {
     }
 
     private func copyPromptForChat() {
-        guard let r = report, let d = try? r.jsonData(includeLog: false) else { return }
-        UIPasteboard.general.string = AIPrompt.clipboardPrompt(reportJSON: String(decoding: d, as: UTF8.self), prefs: settings.aiPrefs)
+        guard let r = report, let text = ClaudeHandoff.message(for: r, prefs: settings.aiPrefs) else { return }
+        UIPasteboard.general.string = text
     }
 }

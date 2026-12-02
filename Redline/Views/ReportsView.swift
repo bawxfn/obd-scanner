@@ -91,7 +91,7 @@ struct ReportDetailView: View {
                 Menu {
                     Button { exportJSON() } label: { Label("Share JSON file", systemImage: "square.and.arrow.up") }
                     Button { copyJSON() } label: { Label("Copy JSON", systemImage: "doc.on.doc") }
-                    Button { copyPrompt() } label: { Label("Copy prompt for Claude chat", systemImage: "text.bubble") }
+                    Button { copyPrompt() } label: { Label("Copy message for Claude", systemImage: "text.bubble") }
                 } label: { Image(systemName: "square.and.arrow.up") }
             }
         }
@@ -170,14 +170,9 @@ struct ReportDetailView: View {
 
     private func actionsCard(_ r: ScanReport) -> some View {
         VStack(spacing: 10) {
-            Button { showAI = true } label: { Label("Analyze with AI — repairs, costs, DIY vs shop", systemImage: "sparkles") }
-                .buttonStyle(PrimaryButtonStyle())
-            HStack(spacing: 10) {
-                Button { exportJSON() } label: { Label("Export JSON", systemImage: "square.and.arrow.up") }
-                    .buttonStyle(SecondaryButtonStyle())
-                Button { copyPrompt() } label: { Label("Copy for Claude", systemImage: "doc.on.clipboard") }
-                    .buttonStyle(SecondaryButtonStyle())
-            }
+            AskClaudeCard(report: r, onInAppChat: { showAI = true })
+            Button { exportJSON() } label: { Label("Export JSON file", systemImage: "square.and.arrow.up") }
+                .buttonStyle(SecondaryButtonStyle())
         }
     }
 
@@ -294,9 +289,9 @@ struct ReportDetailView: View {
     }
 
     private func copyPrompt() {
-        guard let r = report, let d = try? r.jsonData(includeLog: false) else { return }
-        UIPasteboard.general.string = AIPrompt.clipboardPrompt(reportJSON: String(decoding: d, as: UTF8.self), prefs: settings.aiPrefs)
-        flash("Prompt + report copied — paste into Claude")
+        guard let r = report, let text = ClaudeHandoff.message(for: r, prefs: settings.aiPrefs) else { return }
+        UIPasteboard.general.string = text
+        flash("Copied — paste into the Claude app")
     }
 
     private func flash(_ s: String) {

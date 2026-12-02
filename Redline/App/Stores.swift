@@ -92,6 +92,8 @@ final class SettingsStore: ObservableObject {
     @Published var autoConnect: Bool { didSet { defaults.set(autoConnect, forKey: "autoConnect") } }
     @Published var keepScreenOn: Bool { didSet { defaults.set(keepScreenOn, forKey: "keepScreenOn") } }
     @Published var hasAPIKey: Bool
+    /// Optional, off by default: chat inside Redline using an Anthropic API key instead of the Claude app.
+    @Published var useInAppAI: Bool { didSet { defaults.set(useInAppAI, forKey: "useInAppAI") } }
 
     init() {
         vehicle = SettingsStore.load("vehicle") ?? VehicleProfile()
@@ -102,6 +104,7 @@ final class SettingsStore: ObservableObject {
         autoConnect = UserDefaults.standard.object(forKey: "autoConnect") as? Bool ?? true
         keepScreenOn = UserDefaults.standard.object(forKey: "keepScreenOn") as? Bool ?? true
         hasAPIKey = !(Keychain.get("anthropic_api_key") ?? "").isEmpty
+        useInAppAI = UserDefaults.standard.object(forKey: "useInAppAI") as? Bool ?? false
     }
 
     var apiKey: String { Keychain.get("anthropic_api_key") ?? "" }

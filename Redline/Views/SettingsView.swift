@@ -13,12 +13,13 @@ struct SettingsView: View {
                         Label(settings.vehicle.displayName, systemImage: "car.fill")
                     }
                 }
-                Section("AI Assistant") {
+                Section("Claude") {
                     NavigationLink { AISettingsView() } label: {
                         HStack {
-                            Label("Anthropic API", systemImage: "sparkles")
+                            Label("Ask Claude", systemImage: "sparkles")
                             Spacer()
-                            Text(settings.hasAPIKey ? "Ready" : "Not set").foregroundStyle(settings.hasAPIKey ? Theme.good : Theme.secondaryText)
+                            Text(settings.useInAppAI ? (settings.hasAPIKey ? "Claude app + API key" : "API key not set") : "Claude app")
+                                .foregroundStyle(settings.useInAppAI && !settings.hasAPIKey ? Theme.warn : Theme.secondaryText)
                         }
                     }
                 }
@@ -106,46 +107,12 @@ struct AISettingsView: View {
     var body: some View {
         Form {
             Section {
-                SecureField(settings.hasAPIKey ? "•••••••• (saved)" : "sk-ant-…", text: $key)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(.system(.body, design: .monospaced))
-                HStack {
-                    Button("Save key") {
-                        settings.setAPIKey(key)
-                        key = ""
-                    }
-                    .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
-                    Spacer()
-                    Button {
-                        Task { await test() }
-                    } label: { testing ? AnyView(ProgressView()) : AnyView(Text("Test")) }
-                    .disabled(!settings.hasAPIKey || testing)
+                Label("Scans are sent to the Claude app on your iPhone, so Claude answers using your own Claude account. Install the Claude app and sign in once. Redline never sees your account.", systemImage: "sparkles")
+                    .font(.subheadline)
+                Link(destination: ClaudeHandoff.newChatURL) {
+                    Label("Open the Claude app", systemImage: "arrow.up.forward.app")
                 }
-                if let r = testResult {
-                    Label(r.1, systemImage: r.0 ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                        .foregroundStyle(r.0 ? Theme.good : Theme.bad).font(.caption)
-                }
-                if settings.hasAPIKey {
-                    Button("Remove key", role: .destructive) { settings.setAPIKey(""); testResult = nil }
-                }
-            } header: { Text("Anthropic API key") } footer: {
-                Text("Create a key at console.anthropic.com → API Keys. It's stored only in this iPhone's Keychain and sent only to api.anthropic.com.")
-            }
-
-            Section("Model") {
-                Picker("Model", selection: $settings.aiModel) {
-                    ForEach(AIModelOption.options) { m in
-                        VStack(alignment: .leading) {
-                            Text(m.label)
-                            Text(m.detail).font(.caption).foregroundStyle(Theme.secondaryText)
-                        }
-                        .tag(m.id)
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            }
+            } header: { Text("How it works") }
 
             Section {
                 TextField("City / country (e.g. Córdoba, Argentina)", text: $settings.aiPrefs.location)
@@ -156,13 +123,70 @@ struct AISettingsView: View {
                     ForEach(skills, id: \.self) { Text($0).tag($0) }
                 }
             } header: { Text("For cost estimates") } footer: {
-                Text("Parts and labor prices vary a lot by country. Location and currency make the estimates realistic.")
+                Text("Included with every scan you send to Claude. Parts and labor prices vary a lot by country, so location and currency make the estimates realistic.")
+            }
+
+            Section {
+                Toggle("In-app chat with an API key", isOn: $settings.useInAppAI)
+            } header: { Text("Advanced (optional)") } footer: {
+                Text("Off by default. Only for chatting inside Redline with a pay-as-you-go Anthropic API key, which is billed separately from your Claude subscription.")
+            }
+
+            if settings.useInAppAI {
+                apiKeySection
+                modelSection
             }
         }
         .scrollContentBackground(.hidden)
         .screenBackground()
-        .navigationTitle("AI Assistant")
+        .navigationTitle("Claude")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var apiKeySection: some View {
+        Section {
+            SecureField(settings.hasAPIKey ? "•••••••• (saved)" : "sk-ant-…", text: $key)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.system(.body, design: .monospaced))
+            HStack {
+                Button("Save key") {
+                    settings.setAPIKey(key)
+                    key = ""
+                }
+                .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
+                Spacer()
+                Button {
+                    Task { await test() }
+                } label: { testing ? AnyView(ProgressView()) : AnyView(Text("Test")) }
+                .disabled(!settings.hasAPIKey || testing)
+            }
+            if let r = testResult {
+                Label(r.1, systemImage: r.0 ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                    .foregroundStyle(r.0 ? Theme.good : Theme.bad).font(.caption)
+            }
+            if settings.hasAPIKey {
+                Button("Remove key", role: .destructive) { settings.setAPIKey(""); testResult = nil }
+            }
+        } header: { Text("Anthropic API key") } footer: {
+            Text("Create a key at console.anthropic.com → API Keys. It's stored only in this iPhone's Keychain and sent only to api.anthropic.com.")
+        }
+    }
+
+    private var modelSection: some View {
+        Section("Model (in-app chat)") {
+            Picker("Model", selection: $settings.aiModel) {
+                ForEach(AIModelOption.options) { m in
+                    VStack(alignment: .leading) {
+                        Text(m.label)
+                        Text(m.detail).font(.caption).foregroundStyle(Theme.secondaryText)
+                    }
+                    .tag(m.id)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
     }
 
     private func test() async {

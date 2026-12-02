@@ -242,4 +242,14 @@ public struct ScanReport: Codable, Hashable, Identifiable, Sendable {
         if !includeLog { copy.adapterLog = nil }
         return try ScanReport.encoder().encode(copy)
     }
+
+    /// Single-line JSON without the adapter log: same data as the export, but much smaller,
+    /// so it fits comfortably in a message to the Claude app.
+    public func compactJSON() throws -> String {
+        var copy = self
+        copy.adapterLog = nil
+        let e = ScanReport.encoder()
+        e.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return String(decoding: try e.encode(copy), as: UTF8.self)
+    }
 }

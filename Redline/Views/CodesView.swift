@@ -190,7 +190,7 @@ struct DTCDetailView: View {
                     Link(destination: url) { Label("Search the web for this code", systemImage: "safari") }
                         .buttonStyle(SecondaryButtonStyle())
                 }
-                Text("For repair steps and cost estimates, run a Full Scan and tap “Analyze with AI” — it uses every sensor reading, not just the code.")
+                Text("For repair steps and cost estimates, run a Full Scan and tap “Send to Claude” on the report — Claude gets every sensor reading, not just the code.")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
             }
             .padding(16)

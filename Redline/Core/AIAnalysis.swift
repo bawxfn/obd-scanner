@@ -106,6 +106,11 @@ public enum AIPrompt {
         "Instructions:\n" + system + "\n\n---\n\n" + firstMessage(reportJSON: reportJSON, prefs: prefs)
     }
 
+    /// Everything Claude needs in one message, for sending to the Claude app (your own Claude account).
+    public static func claudeAppMessage(report: ScanReport, prefs: AIPreferences) throws -> String {
+        clipboardPrompt(reportJSON: try report.compactJSON(), prefs: prefs)
+    }
+
     /// Request body for POST https://api.anthropic.com/v1/messages
     public static func requestBody(model: String, turns: [ChatTurn], maxTokens: Int = 8000, stream: Bool = true) throws -> Data {
         let messages: [[String: Any]] = turns.map { ["role": $0.role.rawValue, "content": $0.text] }
