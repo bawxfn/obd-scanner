@@ -1,0 +1,10 @@
+.build/
+build/
+*.xcodeproj/
+DerivedData/
+Payload/
+*.ipa
+.DS_Store
+.swiftpm/
+xcodebuild.log
+Redline/Assets.xcassets/AppIcon.appiconset/icon.png
