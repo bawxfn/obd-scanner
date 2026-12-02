@@ -247,10 +247,11 @@ final class BLETransport: NSObject, OBDTransport, CBCentralManagerDelegate, CBPe
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         pendingServices -= 1
         guard pendingServices <= 0 else { return }
-        guard let (notify, write) = choose(peripheral.services ?? []) else {
+        guard let pair = choose(peripheral.services ?? []) else {
             finishConnect(.failure(BLEError.noSerialService))
             return
         }
+        let (notify, write) = pair
         notifyChar = notify
         writeChar = write
         writeType = write.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
