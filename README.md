@@ -15,7 +15,7 @@ Redline is a native SwiftUI app for iPhone. It works with Bluetooth LE ELM327-co
 | Mode 06 | On-board test results with pass/fail limits, including **misfire counts per cylinder**, catalyst, O2 sensors and EVAP, with unit/scaling conversion |
 | Vehicle info | VIN (decoded: maker, year, check digit), calibration IDs, CVNs, ECU names, in-use performance counters (IUPR) |
 | Adapter | Battery voltage at the OBD port, protocol detection (CAN 11/29-bit, KWP, ISO 9141, J1850), raw terminal, self-test |
-| AI | Exports JSON, copies a ready-made prompt for a Claude chat, or analyzes in the app with your Anthropic API key: diagnosis, ranked causes, test steps, **cost estimates (DIY vs shop vs dealer) in your currency**, and follow-up chat |
+| Claude | **Send to Claude** hands the full scan to the Claude app on your own Claude account (no API key): diagnosis, ranked causes, test steps, **cost estimates (DIY vs shop vs dealer) in your currency**, and follow-ups in the Claude app. JSON export too. Optional in-app chat with an API key is under Settings → Claude → Advanced |
 
 ## Get the app onto your iPhone
 
@@ -44,9 +44,11 @@ Requires iOS 17 or later.
 3. Open Redline, tap **Find Adapter**, and pick the device named **"Dongle…"**. Don't pair it in iOS Settings.
 4. Tap **Run Full Scan**. The report is saved under Reports.
 5. In the report, add your symptoms and then do one of these:
-   - **Export JSON** and send the file to Claude, or
-   - **Copy for Claude**, which puts the prompt and the report on the clipboard so you can paste it into a chat, or
-   - **Analyze with AI**, after adding an API key in Settings → AI Assistant.
+   - **Send to Claude**: opens the Share menu; tap **Claude**. The analysis runs in the Claude app on your own account. Or
+   - **Copy & open Claude app**: copies the message and opens Claude; touch and hold the message box, tap **Paste**, send. Or
+   - **Export JSON file** to keep the raw data or attach it anywhere.
+
+   Set your city, currency and DIY skill once in **Settings → Claude** so the cost estimates fit you. Redline can't sign in to your Claude account itself: Anthropic doesn't allow third-party apps to do that, so it hands the scan to the official Claude app instead.
 
 If anything misbehaves, go to **Settings → Adapter Self-Test** and tap **Copy self-test report**. It shows exactly what the adapter replied.
 

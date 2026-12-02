@@ -283,6 +283,33 @@ final class SessionTests: XCTestCase {
         XCTAssertTrue(json.contains("\"schema\" : \"redline.obd.report.v1\""))
     }
 
+    func testClaudeAppMessage() async throws {
+        var r = try await runFullScan(.can11)
+        r.adapterLog = ["› ATZ", "‹ ELM327 v1.5"]
+        var prefs = AIPreferences()
+        prefs.location = "Córdoba, Argentina"
+        prefs.currency = "ARS"
+        let msg = try AIPrompt.claudeAppMessage(report: r, prefs: prefs)
+        // instructions + owner context + every code + the full report, without the adapter log
+        XCTAssertTrue(msg.hasPrefix("Instructions:\n"))
+        XCTAssertTrue(msg.contains("## DIY or shop?"))
+        XCTAssertTrue(msg.contains("Location: Córdoba, Argentina"))
+        XCTAssertTrue(msg.contains("Currency for estimates: ARS"))
+        for code in ["P0171", "P0301", "P0420"] { XCTAssertTrue(msg.contains(code), code) }
+        XCTAssertTrue(msg.contains("1HGCM82633A004352"))
+        XCTAssertTrue(msg.contains("Rough idle when cold"))
+        XCTAssertFalse(msg.contains("ATZ"))
+        // embedded JSON is valid and complete
+        let json = try r.compactJSON()
+        XCTAssertFalse(json.contains("\n"))
+        let back = try ScanReport.decoder().decode(ScanReport.self, from: Data(json.utf8))
+        XCTAssertEqual(back.dtcs, r.dtcs)
+        XCTAssertEqual(back.liveData.count, r.liveData.count)
+        XCTAssertNil(back.adapterLog)
+        let pretty = try r.jsonData(includeLog: false).count
+        print("CLAUDE_MSG_SIZE chars=\(msg.count) compactJSON=\(json.utf8.count) prettyJSON=\(pretty)")
+    }
+
     func testFullScanCAN29() async throws {
         let r = try await runFullScan(.can29)
         XCTAssertEqual(r.adapter.protocolNumber, 7)
